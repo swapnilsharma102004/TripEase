@@ -12,4 +12,7 @@ public interface DriverRepository extends JpaRepository<Driver,Integer> {
     @Query(value = "select * from driver  where cab_id = :cabId",nativeQuery = true)
     Driver getDriverByCabId(@Param("cabId") int cabId);
 
+    @Query("select d from Driver d join d.bookings b where b.bookingId = :bookingId")
+    java.util.Optional<Driver> findDriverByBookingId(@Param("bookingId") int bookingId);
+
 }

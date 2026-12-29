@@ -19,4 +19,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Integer> {
 
     @Query("select c from Customer c where c.gender=:gender and c.age>:age")
     List<Customer> getAllByGenderAndAgeGreaterThan(@Param("gender") Gender gender,@Param("age") int age);
+
+    @Query("select c from Customer c join c.bookings b where b.bookingId = :bookingId")
+    java.util.Optional<Customer> findCustomerByBookingId(@Param("bookingId") int bookingId);
 }

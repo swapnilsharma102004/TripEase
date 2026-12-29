@@ -14,13 +14,14 @@ public class BookingTransformer {
                 .pickup(bookingRequest.getPickup())
                 .destination(bookingRequest.getDestination())
                 .tripDistanceInKm(bookingRequest.getTripDistanceInKm())
-                .tripStatus(TripStatus.In_Progress)
+                .tripStatus(TripStatus.IN_PROGRESS)
                 .billAmount(bookingRequest.getTripDistanceInKm()*perKmRate)
                 .build();
     }
 
     public static BookingResponse bookingToBookingResponse(Booking booking, Customer customer, Cab cab , Driver driver){
         return BookingResponse.builder()
+                .bookingId(booking.getBookingId())
                 .pickup(booking.getPickup())
                 .destination(booking.getDestination())
                 .tripDistanceInKm(booking.getTripDistanceInKm())

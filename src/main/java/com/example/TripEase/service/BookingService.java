@@ -17,7 +17,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 @Service
@@ -63,6 +68,102 @@ public class BookingService {
         sendEmail(savedCustomer);
 
         return BookingTransformer.bookingToBookingResponse(savedBooking,savedCustomer,availableCab,savedDriver);
+    }
+
+    // NEW API support: fetch one booking with its customer, cab, and driver.
+    @Transactional(readOnly = true)
+    public BookingResponse getBooking(int bookingId) {
+        Booking booking = getBookingEntity(bookingId);
+        Customer customer = customerRepository.findCustomerByBookingId(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking customer not found"));
+        Driver driver = driverRepository.findDriverByBookingId(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking driver not found"));
+        return toResponse(booking, customer, driver);
+    }
+
+    // NEW API support: return a customer's booking history.
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getCustomerBookings(int customerId) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
+        return customer.getBookings().stream()
+                .map(booking -> toResponse(booking, customer, findDriver(booking.getBookingId())))
+                .collect(Collectors.toList());
+    }
+
+    // NEW API support: return a driver's trip history.
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getDriverBookings(int driverId) {
+        Driver driver = driverRepository.findById(driverId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Driver not found"));
+        return driver.getBookings().stream()
+                .map(booking -> toResponse(booking, findCustomer(booking.getBookingId()), driver))
+                .collect(Collectors.toList());
+    }
+
+    // NEW API support: finalize the fare and release the cab when a trip completes.
+    @Transactional
+    public BookingResponse completeBooking(int bookingId) {
+        Booking booking = getBookingEntity(bookingId);
+        ensureInProgress(booking);
+        Customer customer = findCustomer(bookingId);
+        Driver driver = findDriver(bookingId);
+        Cab cab = requireCab(driver);
+
+        booking.setBillAmount(booking.getTripDistanceInKm() * cab.getPerKmRate());
+        booking.setTripStatus(com.example.TripEase.Enum.TripStatus.COMPLETED);
+        cab.setAvailable(true);
+        bookingRepository.save(booking);
+        cabRepository.save(cab);
+        return toResponse(booking, customer, driver);
+    }
+
+    // NEW API support: cancel an in-progress booking and release its cab.
+    @Transactional
+    public BookingResponse cancelBooking(int bookingId) {
+        Booking booking = getBookingEntity(bookingId);
+        ensureInProgress(booking);
+        Customer customer = findCustomer(bookingId);
+        Driver driver = findDriver(bookingId);
+        Cab cab = requireCab(driver);
+
+        booking.setTripStatus(com.example.TripEase.Enum.TripStatus.CANCELLED);
+        cab.setAvailable(true);
+        bookingRepository.save(booking);
+        cabRepository.save(cab);
+        return toResponse(booking, customer, driver);
+    }
+
+    private Booking getBookingEntity(int bookingId) {
+        return bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+    }
+
+    private Customer findCustomer(int bookingId) {
+        return customerRepository.findCustomerByBookingId(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking customer not found"));
+    }
+
+    private Driver findDriver(int bookingId) {
+        return driverRepository.findDriverByBookingId(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking driver not found"));
+    }
+
+    private Cab requireCab(Driver driver) {
+        if (driver.getCab() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Driver has no assigned cab");
+        }
+        return driver.getCab();
+    }
+
+    private void ensureInProgress(Booking booking) {
+        if (booking.getTripStatus() != com.example.TripEase.Enum.TripStatus.IN_PROGRESS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only in-progress bookings can be completed or cancelled");
+        }
+    }
+
+    private BookingResponse toResponse(Booking booking, Customer customer, Driver driver) {
+        return BookingTransformer.bookingToBookingResponse(booking, customer, requireCab(driver), driver);
     }
 
     private void sendEmail(Customer customer){

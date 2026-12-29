@@ -12,6 +12,7 @@ import java.util.Date;
 @Setter
 @Builder
 public class BookingResponse {
+    private int bookingId;
     private String pickup;
     private String destination;
     private double tripDistanceInKm;
