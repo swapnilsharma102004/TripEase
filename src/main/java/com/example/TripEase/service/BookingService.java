@@ -13,12 +13,19 @@ import com.example.TripEase.repository.CabRepository;
 import com.example.TripEase.repository.CustomerRepository;
 import com.example.TripEase.repository.DriverRepository;
 import com.example.TripEase.transformer.BookingTransformer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
@@ -29,6 +36,8 @@ import java.util.Optional;
 
 @Service
 public class BookingService {
+
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
 
     @Autowired
     CabRepository cabRepository;
@@ -42,10 +51,20 @@ public class BookingService {
     BookingRepository bookingRepository;
 
     @Autowired
-    JavaMailSender javaMailSender;
+    private ObjectProvider<JavaMailSender> mailSenderProvider;
+
+    @Autowired
+    @Qualifier("applicationTaskExecutor")
+    private ObjectProvider<AsyncTaskExecutor> emailExecutorProvider;
 
     @Value("${tripease.booking.email-enabled:true}")
     private boolean bookingEmailEnabled;
+
+    @Value("${spring.mail.username:}")
+    private String mailUsername;
+
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
 
     @Transactional
     public BookingResponse bookCab(BookingRequest bookingRequest,int customerId) {
@@ -71,9 +90,7 @@ public class BookingService {
         Driver savedDriver=driverRepository.save(driver);
 
 
-        if (bookingEmailEnabled) {
-            sendEmail(savedCustomer);
-        }
+        queueConfirmation(savedCustomer);
 
         return BookingTransformer.bookingToBookingResponse(savedBooking,savedCustomer,availableCab,savedDriver);
     }
@@ -182,16 +199,36 @@ public class BookingService {
         return BookingTransformer.bookingToBookingResponse(booking, customer, requireCab(driver), driver);
     }
 
-    private void sendEmail(Customer customer){
+    private void queueConfirmation(Customer customer) {
+        if (!bookingEmailEnabled || mailUsername == null || mailUsername.isBlank()
+                || mailPassword == null || mailPassword.isBlank()) {
+            return;
+        }
 
-        String text= "congrats"+ customer.getName()+" your cab has been booked! ";
-        SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
-        simpleMailMessage.setFrom("tripease4@gmail.com");
-        simpleMailMessage.setTo(customer.getEmailId());
-        simpleMailMessage.setSubject("Cab booked");
-        simpleMailMessage.setText(text);
+        String recipient = customer.getEmailId();
+        String customerName = customer.getName();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    emailExecutorProvider.getObject().execute(() -> sendEmail(recipient, customerName));
+                } catch (RuntimeException e) {
+                    log.warn("Could not queue booking confirmation email ({})", e.getClass().getSimpleName());
+                }
+            }
+        });
+    }
 
-        javaMailSender.send(simpleMailMessage);
-
+    private void sendEmail(String recipient, String customerName) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom("tripease4@gmail.com");
+            message.setTo(recipient);
+            message.setSubject("Cab booked");
+            message.setText("Congrats " + customerName + ", your cab has been booked!");
+            mailSenderProvider.getObject().send(message);
+        } catch (Exception e) {
+            log.warn("Could not send booking confirmation email ({})", e.getClass().getSimpleName());
+        }
     }
 }
