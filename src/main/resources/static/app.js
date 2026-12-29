@@ -42,6 +42,7 @@ function setApiStatus(status) {
 function needsAdmin(url, method) {
     const target = new URL(url, window.location.href);
     if (target.origin !== window.location.origin) return false;
+    if (method === "PUT" && /^\/booking\/[^/]+\/cancel$/.test(target.pathname)) return false;
     const prefix = { DELETE: "/customer", PUT: "/booking", PATCH: "/cab", POST: "/driver" }[method];
     return Boolean(prefix && (target.pathname === prefix || target.pathname.startsWith(`${prefix}/`)));
 }

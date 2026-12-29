@@ -10,14 +10,20 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -26,7 +32,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.open-in-view=false"
+        "spring.jpa.open-in-view=false",
+        "tripease.security.username=integration-admin",
+        "tripease.security.password=integration-test-password"
 })
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -74,7 +82,7 @@ class TripEaseApiTests {
                 .andExpect(jsonPath("$.cabResponse.cabId").value(cab))
                 .andExpect(jsonPath("$.cabResponse.driver.driverId").value(driver));
         mvc.perform(get("/cab/available")).andExpect(jsonPath("$").isEmpty());
-        mvc.perform(put("/booking/{id}/complete", first))
+        mvc.perform(asAdmin(put("/booking/{id}/complete", first)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tripStatus").value("COMPLETED"))
                 .andExpect(jsonPath("$.billAmount").value(50.0))
@@ -90,7 +98,7 @@ class TripEaseApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tripStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.cabResponse.available").value(true));
-        mvc.perform(put("/booking/{id}/complete", second)).andExpect(status().isConflict());
+        mvc.perform(asAdmin(put("/booking/{id}/complete", second))).andExpect(status().isConflict());
         mvc.perform(get("/cab/available")).andExpect(jsonPath("$[0].cabId").value(cab));
 
         String[] histories = {"/booking/customer/" + customer, "/booking/driver/" + driver};
@@ -130,11 +138,11 @@ class TripEaseApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Avery"))
                 .andExpect(jsonPath("$.cabResponse.cabId").value(cab));
-        mvc.perform(patch("/cab/{id}/availability", cab).param("available", "false"))
+        mvc.perform(asAdmin(patch("/cab/{id}/availability", cab)).param("available", "false"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available").value(false));
         mvc.perform(get("/cab/available")).andExpect(jsonPath("$").isEmpty());
-        mvc.perform(patch("/cab/{id}/availability", cab).param("available", "true"))
+        mvc.perform(asAdmin(patch("/cab/{id}/availability", cab)).param("available", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available").value(true));
         mvc.perform(get("/cab/available")).andExpect(jsonPath("$[0].cabId").value(cab));
@@ -146,7 +154,7 @@ class TripEaseApiTests {
                 .andExpect(jsonPath("$.name").value("Sam Updated"));
         mvc.perform(get("/customer/get/customer-id/{id}", customer))
                 .andExpect(jsonPath("$.emailId").value("updated@example.com"));
-        mvc.perform(delete("/customer/{id}", customer)).andExpect(status().is2xxSuccessful());
+        mvc.perform(asAdmin(delete("/customer/{id}", customer))).andExpect(status().is2xxSuccessful());
         mvc.perform(get("/customer/{id}", customer)).andExpect(status().isNotFound());
         mvc.perform(get("/customer/get/gender/other")).andExpect(status().isNotFound());
         mvc.perform(get("/customer/get").param("gender", "other").param("age", "30"))
@@ -172,10 +180,10 @@ class TripEaseApiTests {
                     .andExpect(jsonPath("$.status").value(404))
                     .andExpect(jsonPath("$.path").value(path));
         }
-        mvc.perform(patch("/cab/999/availability").param("available", "true")).andExpect(status().isNotFound());
-        mvc.perform(put("/booking/999/complete")).andExpect(status().isNotFound());
+        mvc.perform(asAdmin(patch("/cab/999/availability")).param("available", "true")).andExpect(status().isNotFound());
+        mvc.perform(asAdmin(put("/booking/999/complete"))).andExpect(status().isNotFound());
         mvc.perform(put("/booking/999/cancel")).andExpect(status().isNotFound());
-        mvc.perform(delete("/customer/999")).andExpect(status().isNotFound());
+        mvc.perform(asAdmin(delete("/customer/999"))).andExpect(status().isNotFound());
     }
 
     @Test
@@ -187,7 +195,7 @@ class TripEaseApiTests {
         mvc.perform(post("/cab/register-cab/driver/999").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.validationErrors.perKmRate").exists());
-        mvc.perform(post("/driver/add-driver").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(asAdmin(post("/driver/add-driver")).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.validationErrors.age").exists());
         mvc.perform(put("/customer/999").contentType(MediaType.APPLICATION_JSON)
@@ -210,13 +218,46 @@ class TripEaseApiTests {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Invalid value for size"));
     }
 
+    @Test
+    void keepsDemoPagesPublicAndRequiresBasicAuthForAdminActions() throws Exception {
+        for (String path : new String[]{"/", "/index.html", "/style.css", "/app.js", "/v3/api-docs", "/cab/available"}) {
+            mvc.perform(get(path)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
+
+        for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[]{
+                delete("/customer/999"), put("/booking/999/complete"),
+                patch("/cab/999/availability").param("available", "true"),
+                post("/driver/add-driver").contentType(MediaType.APPLICATION_JSON).content(DRIVER)
+        }) {
+            mvc.perform(request).andExpect(status().isUnauthorized())
+                    .andExpect(header().exists(HttpHeaders.WWW_AUTHENTICATE))
+                    .andExpect(result -> assertNull(result.getRequest().getSession(false)));
+        }
+        mvc.perform(delete("/customer/999").header(HttpHeaders.AUTHORIZATION, basic("wrong-password")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(asAdmin(delete("/customer/999")))
+                .andExpect(status().isNotFound())
+                .andExpect(result -> assertNull(result.getRequest().getSession(false)));
+    }
+
+    private static MockHttpServletRequestBuilder asAdmin(MockHttpServletRequestBuilder request) {
+        return request.header(HttpHeaders.AUTHORIZATION, basic("integration-test-password"));
+    }
+
+    private static String basic(String password) {
+        byte[] credentials = ("integration-admin:" + password).getBytes(StandardCharsets.UTF_8);
+        return "Basic " + Base64.getEncoder().encodeToString(credentials);
+    }
+
     private int createCustomer() {
         return customers.save(Customer.builder()
                 .name("Sam").age(30).emailId("sam@example.com").gender(Gender.other).build()).getCustomerId();
     }
 
     private int createDriver() throws Exception {
-        return id(mvc.perform(post("/driver/add-driver").contentType(MediaType.APPLICATION_JSON).content(DRIVER))
+        return id(mvc.perform(asAdmin(post("/driver/add-driver")).contentType(MediaType.APPLICATION_JSON).content(DRIVER))
                 .andExpect(status().isOk()).andReturn(), "driverId");
     }
 
