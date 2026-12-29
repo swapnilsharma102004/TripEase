@@ -14,6 +14,7 @@ import com.example.TripEase.repository.CustomerRepository;
 import com.example.TripEase.repository.DriverRepository;
 import com.example.TripEase.transformer.BookingTransformer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,9 @@ public class BookingService {
     @Autowired
     JavaMailSender javaMailSender;
 
+    @Value("${tripease.booking.email-enabled:true}")
+    private boolean bookingEmailEnabled;
+
     @Transactional
     public BookingResponse bookCab(BookingRequest bookingRequest,int customerId) {
         Optional<Customer>  optionalCustomer = customerRepository.findById(customerId);
@@ -67,7 +71,9 @@ public class BookingService {
         Driver savedDriver=driverRepository.save(driver);
 
 
-        sendEmail(savedCustomer);
+        if (bookingEmailEnabled) {
+            sendEmail(savedCustomer);
+        }
 
         return BookingTransformer.bookingToBookingResponse(savedBooking,savedCustomer,availableCab,savedDriver);
     }
