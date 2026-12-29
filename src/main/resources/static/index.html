@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="Book rides and manage customers, drivers, and cabs with TripEase.">
+    <title>TripEase | Ride booking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+        <symbol id="i-cab" viewBox="0 0 24 24"><path d="m5 11 2-5h10l2 5M5 19v-2m14 2v-2M4 12l1-1h14l1 1v5H4zM7 14h1m8 0h1"/></symbol>
+        <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2"/><path d="M7 17h9a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h3"/><circle cx="14" cy="5" r="2"/></symbol>
+        <symbol id="i-people" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3"/><path d="M4 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m1-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/></symbol>
+        <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6m2-4v5l3 2"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5a9 9 0 1 0 12 12Z"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-4l-2 3m0-5v5h5m-5 5a8 8 0 0 0 14 4l2-3m0 5v-5h-5"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.5"/></symbol>
+    </svg>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="#overview" aria-label="TripEase overview">
+                <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#10B981"/><path d="M9 25h4a5 5 0 0 0 5-5v-3a5 5 0 0 1 5-5h4m-4-4 4 4-4 4" fill="none" stroke="#07251B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="25" r="2.2" fill="#07251B"/></svg>
+                <span>TripEase<span class="brand-period">.</span></span>
+            </a>
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="#overview" aria-current="page">Overview</a>
+                <a href="#book">Book a Ride</a>
+                <a href="#bookings">Bookings</a>
+                <a href="#cabs">Available Cabs</a>
+                <a href="#people">Customers &amp; Drivers</a>
+            </nav>
+            <div class="header-tools">
+                <span class="api-status" id="api-status" data-state="checking"><span class="pulse"></span><span id="api-label">Checking API</span></span>
+                <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to light theme"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+        <section class="view" id="overview" aria-labelledby="overview-title">
+            <div class="hero">
+                <div class="hero-copy">
+                    <h1 id="overview-title">A smoother<br>way to <em>move.</em></h1>
+                    <p>Book a cab, follow every trip, and manage your drivers and fleet from one place.</p>
+                    <div class="actions">
+                        <a class="button primary" href="#book">Book a Ride <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+                        <a class="button secondary" href="#cabs">Available Cabs</a>
+                    </div>
+                </div>
+                <div class="hero-map" aria-hidden="true">
+                    <svg viewBox="0 0 600 390" preserveAspectRatio="xMidYMid slice">
+                        <defs>
+                            <pattern id="map-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#62746d" stroke-opacity=".15"/></pattern>
+                            <radialGradient id="map-glow"><stop stop-color="#153e30"/><stop offset="1" stop-color="#0e1717"/></radialGradient>
+                            <filter id="route-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+                        </defs>
+                        <path fill="url(#map-glow)" d="M0 0h600v390H0z"/><path fill="url(#map-grid)" d="M0 0h600v390H0z"/>
+                        <g fill="#27423c" opacity=".4"><path d="m168 36 57 5 20 43-30 27-61-12-14-34zM399 246l72-16 30 24-9 66-61 15-40-38zM305 271l50-23 14 35-17 43-59-4zM443 48l83 24 10 45-41 16-55-12z"/></g>
+                        <g fill="none" stroke="#496059" opacity=".48" stroke-width="1.5">
+                            <path d="M-40 284 146 145l39-72L172-9m-53 408 62-108 93-39 54-75 52-35 35-70 8-95M-28 364l130-71 72-92 69-41 51-92 7-84M215 405l28-71 76-49 82-17 67-62 32-91 22-123M353 414l63-67 62-33 61-90 23-105 47-35M-10 76l114 49 94 5 91 21 62 51 63 9 45 54 155 29M-20 175l92 1 55 30 93 13 62 56 63 16 61 52 216 14M-6 30l140 52 83 5 74 25 83 13 88 38 48 30 106 12M-6 326l88 9 96 16 47 42m-2-377 103 44 63 14 69 17 77 51 77 5"/>
+                        </g>
+                        <g fill="none" stroke="#719084" opacity=".45" stroke-width="2">
+                            <path d="M-8 245c84-39 151-46 217-60s85-106 160-112 122 19 241-42M-17 394c105-37 178-68 239-118s80-85 152-99 133 1 245-63M110-15c3 101 40 158 103 209s143 38 178 94 37 82 81 118"/>
+                        </g>
+                        <path d="M127 280h75q27 0 27-27v-37q0-25 25-25h65q32 0 32-32v-25q0-30 31-30h77" fill="none" stroke="#10b981" stroke-width="12" opacity=".42" filter="url(#route-glow)"/>
+                        <path d="M127 280h75q27 0 27-27v-37q0-25 25-25h65q32 0 32-32v-25q0-30 31-30h77" fill="none" stroke="#43e4ac" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="127" cy="280" r="18" fill="#43e4ac" opacity=".16"/><circle cx="127" cy="280" r="7" fill="#112925" stroke="#5af1bb" stroke-width="3"/>
+                        <circle cx="459" cy="104" r="27" fill="#43e4ac" opacity=".12"/><path d="M459 79a13 13 0 0 0-13 13c0 9 13 24 13 24s13-15 13-24a13 13 0 0 0-13-13Z" fill="#5af1bb"/><circle cx="459" cy="92" r="4.5" fill="#163e31"/>
+                        <g font-size="10" font-family="system-ui" font-weight="700" letter-spacing="1.6"><text x="127" y="314" text-anchor="middle" fill="#a1cbb9">PICKUP</text><text x="459" y="139" text-anchor="middle" fill="#a1cbb9">DESTINATION</text></g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="overview-grid">
+                <a class="panel shortcut supply-shortcut" href="#cabs">
+                    <span class="tile-icon mint"><svg class="icon" aria-hidden="true"><use href="#i-cab"/></svg></span>
+                    <div><span class="muted">Available cabs</span><strong class="stat-value" id="cab-count">—</strong></div>
+                    <svg class="icon shortcut-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+                </a>
+                <a class="panel shortcut" href="#bookings">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></span>
+                    <div><strong>Booking history</strong><span class="muted">Find a trip or view past rides</span></div>
+                    <svg class="icon shortcut-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+                </a>
+                <a class="panel shortcut" href="#people">
+                    <span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg></span>
+                    <div><strong>Customers &amp; drivers</strong><span class="muted">Manage rider and driver profiles</span></div>
+                    <svg class="icon shortcut-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+                </a>
+            </div>
+
+            <section class="flow-section" aria-labelledby="flow-title">
+                <h2 id="flow-title">How it works</h2>
+                <ol class="flow-grid">
+                    <li><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg></span><div><strong>Onboard</strong><p>Add a customer and assign a cab to a driver.</p></div></li>
+                    <li><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg></span><div><strong>Book a cab</strong><p>Set a route and get an available cab.</p></div></li>
+                    <li><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><strong>Complete or cancel</strong><p>Close the trip and free up the cab.</p></div></li>
+                </ol>
+            </section>
+        </section>
+
+        <section class="view" id="book" aria-labelledby="book-title" hidden>
+            <div class="view-heading"><h1 id="book-title">Book a ride</h1><p>Enter your route and TripEase will assign an available cab.</p></div>
+            <div class="two-columns booking-layout">
+                <article class="panel padded">
+                    <h2>Ride details</h2>
+                    <form id="book-form">
+                        <label>Customer ID<input name="customerId" type="number" min="1" max="2147483647" required placeholder="e.g. 12"></label>
+                        <div class="route-fields">
+                            <label>Pickup<input name="pickup" required placeholder="e.g. Central Station"></label>
+                            <label>Destination<input name="destination" required placeholder="e.g. Airport Terminal 2"></label>
+                        </div>
+                        <label>Distance (km)<input name="tripDistanceInKm" type="number" min="0.000001" step="any" required placeholder="e.g. 12.5"></label>
+                        <p class="form-error" role="alert" hidden></p>
+                        <button class="button primary" type="submit">Book ride <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                    </form>
+                </article>
+                <article class="panel padded">
+                    <div class="panel-heading"><h2>Available cabs</h2><button class="icon-button refresh-cabs" type="button" aria-label="Refresh available cabs"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button></div>
+                    <div id="cab-preview" class="stack" aria-live="polite"></div>
+                    <a class="text-link" href="#cabs">View fleet <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+                </article>
+            </div>
+            <div id="book-receipt" class="result-region" aria-live="polite"></div>
+        </section>
+
+        <section class="view" id="bookings" aria-labelledby="bookings-title" hidden>
+            <div class="view-heading"><h1 id="bookings-title">Bookings &amp; history</h1><p>Look up a single trip or browse rides by customer or driver.</p></div>
+            <div class="segments" role="group" aria-label="Booking view">
+                <button type="button" data-booking-mode="lookup" aria-pressed="true">Booking ID</button>
+                <button type="button" data-booking-mode="customer" aria-pressed="false">Customer history</button>
+                <button type="button" data-booking-mode="driver" aria-pressed="false">Driver history</button>
+            </div>
+            <div class="panel padded">
+                <form id="history-form" class="inline-form">
+                    <label><span id="history-label">Booking ID</span><input name="id" type="number" min="1" max="2147483647" placeholder="Enter ID" required></label>
+                    <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Search</button>
+                    <p class="form-error" role="alert" hidden></p>
+                </form>
+                <div id="history-results" class="result-region" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <section class="view" id="cabs" aria-labelledby="cabs-title" hidden>
+            <div class="view-heading split-heading">
+                <div><h1 id="cabs-title">Available cabs</h1><p>See which cabs riders can book and manage fleet availability.</p></div>
+                <button class="button primary" type="button" data-open-dialog="cab-dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Register New Cab</button>
+            </div>
+            <div class="fleet-toolbar">
+                <label class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Filter available cabs</span><input type="search" id="cab-search" placeholder="Search by cab, model, or driver"></label>
+                <button class="button secondary refresh-cabs" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Refresh</button>
+            </div>
+            <div id="cab-list" class="fleet-grid" aria-live="polite"></div>
+            <article class="panel padded availability-panel">
+                <h2>Set cab availability</h2>
+                <p class="muted">Use a cab ID to take it offline or bring it back online.</p>
+                <form id="availability-form" class="inline-form">
+                    <label>Cab ID<input name="cabId" type="number" min="1" max="2147483647" placeholder="Enter cab ID" required></label>
+                    <label>Availability<select name="available"><option value="true">Online</option><option value="false">Offline</option></select></label>
+                    <button type="submit" class="button secondary">Update availability</button>
+                    <p class="form-error" role="alert" hidden></p>
+                </form>
+                <div id="availability-result" class="result-region" aria-live="polite"></div>
+            </article>
+        </section>
+
+        <section class="view" id="people" aria-labelledby="people-title" hidden>
+            <div class="view-heading"><h1 id="people-title">Customers &amp; drivers</h1><p>Onboard riders and drivers, or find an existing profile by ID.</p></div>
+            <div class="two-columns">
+                <article class="panel padded">
+                    <h2>Add customer</h2>
+                    <form id="customer-form">
+                        <label>Full name<input name="name" autocomplete="name" required></label>
+                        <label>Email<input name="emailId" type="email" autocomplete="email" required></label>
+                        <div class="field-row"><label>Age<input name="age" type="number" min="1" max="2147483647" required></label><label>Gender<select name="gender" required><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option><option value="other">Other</option></select></label></div>
+                        <p class="form-error" role="alert" hidden></p>
+                        <button type="submit" class="button primary">Add customer</button>
+                    </form>
+                    <div id="customer-created" class="result-region" aria-live="polite"></div>
+                </article>
+                <article class="panel padded">
+                    <h2>Find a customer</h2>
+                    <form id="customer-find" class="inline-form">
+                        <label>Customer ID<input name="id" type="number" min="1" max="2147483647" required></label>
+                        <button type="submit" class="button secondary">Find customer</button>
+                        <p class="form-error" role="alert" hidden></p>
+                    </form>
+                    <form id="customer-edit" class="edit-form" hidden>
+                        <label>Full name<input name="name" required></label>
+                        <label>Email<input name="emailId" type="email" required></label>
+                        <div class="field-row"><label>Age<input name="age" type="number" min="1" max="2147483647" required></label><label>Gender<select name="gender" required><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option><option value="other">Other</option></select></label></div>
+                        <p class="form-note">Select a gender when saving. The profile API does not return this field.</p>
+                        <p class="form-error" role="alert" hidden></p>
+                        <div class="actions"><button type="submit" class="button primary">Save changes</button><button type="button" class="button danger" id="delete-customer">Delete customer</button></div>
+                    </form>
+                </article>
+                <article class="panel padded">
+                    <h2>Add driver</h2>
+                    <form id="driver-form">
+                        <label>Full name<input name="name" autocomplete="name" required></label>
+                        <label>Email<input name="emailId" type="email" autocomplete="email" required></label>
+                        <label>Age<input name="age" type="number" min="1" max="2147483647" required></label>
+                        <p class="form-error" role="alert" hidden></p>
+                        <button type="submit" class="button primary">Add driver</button>
+                    </form>
+                    <div id="driver-created" class="result-region" aria-live="polite"></div>
+                </article>
+                <article class="panel padded">
+                    <h2>Find a driver</h2>
+                    <form id="driver-find" class="inline-form">
+                        <label>Driver ID<input name="id" type="number" min="1" max="2147483647" required></label>
+                        <button type="submit" class="button secondary">Find driver</button>
+                        <p class="form-error" role="alert" hidden></p>
+                    </form>
+                    <div id="driver-result" class="result-region stack" aria-live="polite"></div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer"><span>TripEase</span><span>Ride booking &amp; fleet management</span></footer>
+    <div id="toasts" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+    <dialog id="cab-dialog" aria-labelledby="cab-dialog-title">
+        <div class="dialog-inner">
+            <div class="panel-heading"><h2 id="cab-dialog-title">Register new cab</h2><button class="icon-button" type="button" data-close-dialog aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <form id="cab-form">
+                <label>Driver ID<input name="driverId" type="number" min="1" max="2147483647" required autofocus></label>
+                <label>Cab number<input name="cabNumber" required placeholder="e.g. TE-2941"></label>
+                <label>Cab model<input name="cabModel" required placeholder="e.g. Sedan"></label>
+                <label>Rate per km<input name="perKmRate" type="number" min="0.000001" step="any" required></label>
+                <p class="form-error" role="alert" hidden></p>
+                <div class="actions"><button type="submit" class="button primary">Register cab</button><button type="button" class="button secondary" data-close-dialog>Cancel</button></div>
+            </form>
+        </div>
+    </dialog>
+
+    <dialog id="admin-dialog" aria-labelledby="admin-title" aria-describedby="admin-description">
+        <div class="dialog-inner">
+            <div class="panel-heading"><h2 id="admin-title">Admin sign-in</h2></div>
+            <p class="muted" id="admin-description">Enter your admin credentials to continue. TripEase remembers them for this tab session.</p>
+            <form id="admin-form" method="dialog">
+                <label>Admin username<input name="username" autocomplete="username" pattern="[^:]+" required autofocus></label>
+                <label>Admin password<input name="password" type="password" autocomplete="current-password" required></label>
+                <div class="actions"><button type="submit" class="button primary">Continue</button><button type="button" class="button secondary" id="admin-cancel">Cancel</button></div>
+            </form>
+        </div>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+        <div class="dialog-inner">
+            <div class="panel-heading"><h2 id="delete-title">Delete customer?</h2><button class="icon-button" type="button" data-close-dialog aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <p class="muted" id="delete-description"></p>
+            <form id="delete-form">
+                <p class="form-error" role="alert" hidden></p>
+                <div class="actions"><button type="button" class="button secondary" data-close-dialog autofocus>Keep customer</button><button type="submit" class="button danger">Delete customer</button></div>
+            </form>
+        </div>
+    </dialog>
+</body>
+</html>
