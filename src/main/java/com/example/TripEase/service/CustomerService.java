@@ -1,7 +1,6 @@
 package com.example.TripEase.service;
 
 
-import com.example.TripEase.Enum.Gender;
 import com.example.TripEase.dto.request.CustomerRequest;
 import com.example.TripEase.dto.response.CustomerResponse;
 import com.example.TripEase.exception.CustomerNotFoundException;
@@ -10,9 +9,9 @@ import com.example.TripEase.repository.CustomerRepository;
 import com.example.TripEase.transformer.CustomerTransformer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -29,7 +28,7 @@ public class CustomerService {
         Customer savedCustomer = customerRepository.save(customer);
         //saved entity->Response Dto
 
-        return  CustomerTransformer.customerToCustomerResponse(customer);
+        return CustomerTransformer.customerToCustomerResponse(savedCustomer);
 
     }
 
@@ -44,37 +43,22 @@ public class CustomerService {
         return  CustomerTransformer.customerToCustomerResponse(savedCustomer);
     }
 
-    public List<CustomerResponse> getAllByGender(Gender gender) {
-        List<Customer> customers= customerRepository.getAllByGender(gender);
-
-        List<CustomerResponse> customerResponses = new ArrayList<>();
-        for (Customer customer : customers){
-            customerResponses.add(CustomerTransformer.customerToCustomerResponse(customer));
-        }
-
-
-        return customerResponses;
+    // NEW API support: update a customer's profile.
+    public CustomerResponse updateCustomer(int customerId, CustomerRequest request) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
+        customer.setName(request.getName());
+        customer.setAge(request.getAge());
+        customer.setEmailId(request.getEmailId());
+        customer.setGender(request.getGender());
+        return CustomerTransformer.customerToCustomerResponse(customerRepository.save(customer));
     }
 
-    public List<CustomerResponse> getAllByGenderAndAge(Gender gender, int age) {
-        List<Customer> customers=customerRepository.getAllByGenderAndAge(gender,age);
-
-        List<CustomerResponse> customerResponses = new ArrayList<>();
-        for (Customer customer : customers){
-            customerResponses.add(CustomerTransformer.customerToCustomerResponse(customer));
+    // NEW API support: delete a customer's account.
+    public void deleteCustomer(int customerId) {
+        if (!customerRepository.existsById(customerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found");
         }
-        return customerResponses;
-
-
-    }
-
-    public List<CustomerResponse> getAllByGenderAndAgeGreaterThan(Gender gender, int age) {
-        List<Customer> customers=customerRepository.getAllByGenderAndAgeGreaterThan(gender,age);
-
-        List<CustomerResponse> customerResponses = new ArrayList<>();
-        for (Customer customer : customers){
-            customerResponses.add(CustomerTransformer.customerToCustomerResponse(customer));
-        }
-        return customerResponses;
+        customerRepository.deleteById(customerId);
     }
 }

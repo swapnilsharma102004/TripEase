@@ -2,7 +2,7 @@ package com.example.TripEase.service;
 
 import com.example.TripEase.dto.request.BookingRequest;
 import com.example.TripEase.dto.response.BookingResponse;
-import com.example.TripEase.exception.CabUnvavailableException;
+import com.example.TripEase.exception.CabUnavailableException;
 import com.example.TripEase.exception.CustomerNotFoundException;
 import com.example.TripEase.model.Booking;
 import com.example.TripEase.model.Cab;
@@ -20,9 +20,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
-import java.util.List;
-import java.util.stream.Collectors;
 import java.util.Optional;
 
 @Service
@@ -42,6 +43,7 @@ public class BookingService {
     @Autowired
     JavaMailSender javaMailSender;
 
+    @Transactional
     public BookingResponse bookCab(BookingRequest bookingRequest,int customerId) {
         Optional<Customer>  optionalCustomer = customerRepository.findById(customerId);
         if(optionalCustomer.isEmpty()) throw new CustomerNotFoundException("Customer not found");
@@ -50,7 +52,7 @@ public class BookingService {
         Cab availableCab =cabRepository.getAvailableCabRandomly();
 
         if(availableCab==null){
-            throw new CabUnvavailableException("Cabs are Currently Unavailable");
+            throw new CabUnavailableException("Cabs are currently unavailable");
         }
 
         Booking booking= BookingTransformer.bookingRequestToBooking(bookingRequest, availableCab.getPerKmRate());
@@ -83,22 +85,22 @@ public class BookingService {
 
     // NEW API support: return a customer's booking history.
     @Transactional(readOnly = true)
-    public List<BookingResponse> getCustomerBookings(int customerId) {
+    public Page<BookingResponse> getCustomerBookings(int customerId, int page, int size) {
+        Pageable pageable = historyPage(page, size);
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
-        return customer.getBookings().stream()
-                .map(booking -> toResponse(booking, customer, findDriver(booking.getBookingId())))
-                .collect(Collectors.toList());
+        return bookingRepository.findCustomerBookings(customerId, pageable)
+                .map(booking -> toResponse(booking, customer, findDriver(booking.getBookingId())));
     }
 
     // NEW API support: return a driver's trip history.
     @Transactional(readOnly = true)
-    public List<BookingResponse> getDriverBookings(int driverId) {
+    public Page<BookingResponse> getDriverBookings(int driverId, int page, int size) {
+        Pageable pageable = historyPage(page, size);
         Driver driver = driverRepository.findById(driverId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Driver not found"));
-        return driver.getBookings().stream()
-                .map(booking -> toResponse(booking, findCustomer(booking.getBookingId()), driver))
-                .collect(Collectors.toList());
+        return bookingRepository.findDriverBookings(driverId, pageable)
+                .map(booking -> toResponse(booking, findCustomer(booking.getBookingId()), driver));
     }
 
     // NEW API support: finalize the fare and release the cab when a trip completes.
@@ -137,6 +139,14 @@ public class BookingService {
     private Booking getBookingEntity(int bookingId) {
         return bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+    }
+
+    private Pageable historyPage(int page, int size) {
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Page must be non-negative, size must be between 1 and 100, and the page offset must fit in an integer");
+        }
+        return PageRequest.of(page, size);
     }
 
     private Customer findCustomer(int bookingId) {

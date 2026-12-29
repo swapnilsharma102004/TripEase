@@ -8,6 +8,7 @@ import lombok.*;
 @Setter
 @Builder
 public class CabResponse {
+    private int cabId;
     private String cabNumber;
     private String cabModel;
     private double perKmRate;

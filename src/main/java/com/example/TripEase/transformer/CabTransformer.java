@@ -19,6 +19,7 @@ public class CabTransformer {
     
     public static CabResponse cabToCabResponse(Cab cab, Driver driver) {
         return CabResponse.builder()
+                .cabId(cab.getCabId())
                 .cabNumber(cab.getCabNumber())
                 .cabModel(cab.getCabModel())
                 .perKmRate(cab.getPerKmRate())

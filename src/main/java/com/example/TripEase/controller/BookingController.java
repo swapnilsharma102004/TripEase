@@ -7,7 +7,8 @@ import com.example.TripEase.service.CabService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import jakarta.validation.Valid;
+import org.springframework.data.web.PagedModel;
 
 @RestController
 @RequestMapping("/booking")
@@ -17,7 +18,7 @@ public class BookingController {
     BookingService bookingService;
 
     @PostMapping("/book/customer/{customerId}")
-    public BookingResponse bookCab(@RequestBody BookingRequest bookingRequest
+    public BookingResponse bookCab(@Valid @RequestBody BookingRequest bookingRequest
             ,@PathVariable("customerId") int customerId) {
         return bookingService.bookCab(bookingRequest,customerId);
     }
@@ -30,14 +31,18 @@ public class BookingController {
 
     // NEW API: fetch all rides belonging to a customer.
     @GetMapping("/customer/{customerId}")
-    public List<BookingResponse> getCustomerBookings(@PathVariable int customerId) {
-        return bookingService.getCustomerBookings(customerId);
+    public PagedModel<BookingResponse> getCustomerBookings(@PathVariable int customerId,
+                                                     @RequestParam(defaultValue = "0") int page,
+                                                     @RequestParam(defaultValue = "10") int size) {
+        return new PagedModel<>(bookingService.getCustomerBookings(customerId, page, size));
     }
 
     // NEW API: fetch all trips assigned to a driver.
     @GetMapping("/driver/{driverId}")
-    public List<BookingResponse> getDriverBookings(@PathVariable int driverId) {
-        return bookingService.getDriverBookings(driverId);
+    public PagedModel<BookingResponse> getDriverBookings(@PathVariable int driverId,
+                                                   @RequestParam(defaultValue = "0") int page,
+                                                   @RequestParam(defaultValue = "10") int size) {
+        return new PagedModel<>(bookingService.getDriverBookings(driverId, page, size));
     }
 
     // NEW API: complete a trip, finalize its fare, and make its cab available.

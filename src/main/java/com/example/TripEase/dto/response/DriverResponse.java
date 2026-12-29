@@ -12,4 +12,5 @@ public class DriverResponse {
     private String name;
     private Integer age;
     private String emailId;
+    private CabResponse cabResponse;
 }

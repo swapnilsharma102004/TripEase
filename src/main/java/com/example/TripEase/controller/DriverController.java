@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/driver")
@@ -17,7 +20,13 @@ public class DriverController {
     DriverService driverService;
 
     @PostMapping("/add-driver")
-    public DriverResponse addDriver(@RequestBody DriverRequest driverRequest){
+    public DriverResponse addDriver(@Valid @RequestBody DriverRequest driverRequest){
         return driverService.addDriver(driverRequest);
+    }
+
+    // NEW API: fetch a driver profile and their assigned cab, if any.
+    @GetMapping("/{driverId}")
+    public DriverResponse getDriver(@PathVariable int driverId) {
+        return driverService.getDriver(driverId);
     }
 }

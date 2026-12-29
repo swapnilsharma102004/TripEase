@@ -4,13 +4,20 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
 public class BookingRequest {
+    @NotBlank(message = "Pickup is required")
     private String pickup;
+    @NotBlank(message = "Destination is required")
     private String destination;
-    private double tripDistanceInKm;
+    @NotNull(message = "Trip distance is required")
+    @Positive(message = "Trip distance must be greater than zero")
+    private Double tripDistanceInKm;
 }

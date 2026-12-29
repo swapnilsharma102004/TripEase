@@ -24,6 +24,7 @@ public class Driver {
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "driver_id")
+    @Builder.Default
     List<Booking> bookings=new ArrayList<>();
 
     @OneToOne(cascade = CascadeType.ALL)

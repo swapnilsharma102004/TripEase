@@ -28,6 +28,7 @@ public class Customer {
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "customer_id")
+    @Builder.Default
     List<Booking> bookings=new ArrayList<>();
 
 }
